@@ -26,6 +26,9 @@
 	"description": "Control AllStage live-performance software from Bitfocus Companion over OSC",
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/bitfocus/companion-module-allstage-allstage.git"
+		"url": "git+https://github.com/thedigitalengine/companion-module-allstage-allstage.git"
+	},
+	"bugs": {
+		"url": "https://github.com/thedigitalengine/companion-module-allstage-allstage/issues"
 	}
 }
