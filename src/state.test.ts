@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { applyStateMessage, formatClock, initialState } from './state.js'
+import { applyStateMessage, formatClock, gridCell, initialState } from './state.js'
 
 test('state messages update the state and report changes', () => {
 	const s = initialState()
@@ -18,6 +18,8 @@ test('state messages update the state and report changes', () => {
 		timeSeconds: 61.5,
 		remainingSeconds: 30,
 		hazardsArmed: true,
+		gridCount: 0,
+		grid: [],
 	})
 })
 
@@ -34,4 +36,27 @@ test('formatClock', () => {
 	assert.equal(formatClock(61.9), '1:01')
 	assert.equal(formatClock(3725), '1:02:05')
 	assert.equal(formatClock(-4), '0:00')
+})
+
+test('Control Grid cells from the state feed', () => {
+	const s = initialState()
+	assert.equal(applyStateMessage(s, { address: '/state/grid/count', args: [16] }), true)
+	assert.equal(applyStateMessage(s, { address: '/state/grid/3/label', args: ['Intro'] }), true)
+	assert.equal(applyStateMessage(s, { address: '/state/grid/3/colour', args: [0xff112233 | 0] }), true)
+	assert.equal(applyStateMessage(s, { address: '/state/grid/3/on', args: [1] }), true)
+	assert.equal(applyStateMessage(s, { address: '/state/grid/3/on', args: [1] }), false)
+	assert.deepEqual(gridCell(s, 3), { label: 'Intro', colour: 0x112233, on: true })
+	assert.deepEqual(gridCell(s, 1), { label: '', colour: 0, on: false })
+	assert.deepEqual(gridCell(s, 99), { label: '', colour: 0, on: false })
+	assert.equal(s.gridCount, 16)
+})
+
+test('Control Grid rejects bad pads and types', () => {
+	const s = initialState()
+	assert.equal(applyStateMessage(s, { address: '/state/grid/0/label', args: ['x'] }), false)
+	assert.equal(applyStateMessage(s, { address: '/state/grid/129/on', args: [1] }), false)
+	assert.equal(applyStateMessage(s, { address: '/state/grid/2/label', args: [5] }), false)
+	assert.equal(applyStateMessage(s, { address: '/state/grid/2/size', args: [1] }), false)
+	assert.equal(applyStateMessage(s, { address: '/state/grid/count', args: [999] }), true)
+	assert.equal(s.gridCount, 128)
 })

@@ -61,6 +61,19 @@ export function UpdatePresets(self: ModuleInstance): void {
 		{ feedbackId: 'playing', options: {}, style: { bgcolor: 0x006000, color: 0xffffff } },
 	], '14')
 
+	const gridIds: string[] = []
+	for (let n = 1; n <= 32; n++) {
+		const id = `grid${n}`
+		gridIds.push(id)
+		presets[id] = {
+			type: 'simple',
+			name: `Control Grid pad ${n}`,
+			style: { text: '', size: 'auto', color: 0xffffff, bgcolor: 0x000000, show_topbar: false },
+			steps: [{ down: [{ actionId: 'grid_pad', options: { pad: n } }], up: [{ actionId: 'grid_pad_release', options: { pad: n } }] }],
+			feedbacks: [{ feedbackId: 'grid_pad', options: { pad: n } }],
+		} as never
+	}
+
 	const structure: CompanionPresetSection[] = [
 		{
 			id: 'transport',
@@ -99,6 +112,11 @@ export function UpdatePresets(self: ModuleInstance): void {
 			definitions: [
 				{ id: 'goto', name: 'Go to item', type: 'simple', presets: ids.slice(buttons.length) },
 			],
+		},
+		{
+			id: 'grid',
+			name: 'Control Grid (needs State Feedback for labels and colours)',
+			definitions: [{ id: 'grid_pads', name: 'Pads 1-32', type: 'simple', presets: gridIds }],
 		},
 	]
 	self.setPresetDefinitions(structure, presets)

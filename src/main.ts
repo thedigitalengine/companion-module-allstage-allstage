@@ -7,7 +7,7 @@ import { UpdateActions, type ActionsSchema } from './actions.js'
 import { UpdateFeedbacks, type FeedbacksSchema } from './feedbacks.js'
 import { UpdatePresets } from './presets.js'
 import { decodeOsc, encodeOsc, type OscArg } from './osc.js'
-import { applyStateMessage, formatClock, initialState, type AllStageState } from './state.js'
+import { applyStateMessage, formatClock, gridCell, initialState, MAX_GRID_CELLS, type AllStageState } from './state.js'
 
 export type ModuleSchema = {
 	config: ModuleConfig
@@ -94,8 +94,10 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 			remaining: formatClock(s.remainingSeconds),
 			remaining_s: Math.round(s.remainingSeconds * 10) / 10,
 			hazards_armed: s.hazardsArmed ? 'ARMED' : 'SAFE',
-		})
-		this.checkFeedbacks('playing', 'hazards_armed')
+			grid_count: s.gridCount,
+			...gridLabels(s),
+		} as never)
+		this.checkFeedbacks('playing', 'hazards_armed', 'grid_pad', 'grid_on')
 	}
 
 	sendOsc(address: string, args: OscArg[] = []): void {
@@ -104,4 +106,10 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 			if (err) this.log('error', `OSC send failed: ${err.message}`)
 		})
 	}
+}
+
+function gridLabels(s: AllStageState): Record<string, string> {
+	const out: Record<string, string> = {}
+	for (let n = 1; n <= MAX_GRID_CELLS; n++) out[`grid_${n}_label`] = gridCell(s, n).label
+	return out
 }

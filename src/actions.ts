@@ -19,6 +19,8 @@ export type ActionsSchema = {
 	master_volume: { options: { db: number } }
 	playlist_select: { options: { index: number } }
 	playlist_select_name: { options: { title: string } }
+	grid_pad: { options: { pad: number } }
+	grid_pad_release: { options: { pad: number } }
 }
 
 const simple: Array<[keyof ActionsSchema, string, string]> = [
@@ -117,6 +119,22 @@ export function UpdateActions(self: ModuleInstance): void {
 		callback: async (e: { options: { title: string } }) => {
 			if (e.options.title) self.sendOsc('/playlist/select', [e.options.title])
 		},
+	}
+	defs.grid_pad = {
+		name: 'Control Grid pad',
+		description: 'Presses a Control Grid pad (1-based, row by row). Put it on the button down; the module sends the release on button up.',
+		options: [{ id: 'pad', type: 'number', label: 'Pad', default: 1, min: 1, max: 128 }],
+		callback: async (e: { options: { pad: number }; surfaceId?: string }) => {
+			const n = Math.max(1, Math.round(Number(e.options.pad)))
+			self.sendOsc(`/allstage/grid/${n}`, [1])
+		},
+	}
+	defs.grid_pad_release = {
+		name: 'Control Grid pad release',
+		description: 'Releases a Control Grid pad (for momentary pads). Put it on the button up.',
+		options: [{ id: 'pad', type: 'number', label: 'Pad', default: 1, min: 1, max: 128 }],
+		callback: async (e: { options: { pad: number } }) =>
+			self.sendOsc(`/allstage/grid/${Math.max(1, Math.round(Number(e.options.pad)))}`, [0]),
 	}
 	self.setActionDefinitions(defs as never)
 }
