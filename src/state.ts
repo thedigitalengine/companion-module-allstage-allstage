@@ -12,12 +12,25 @@ export type AllStageState = {
 	gridCount: number
 	/** Control Grid cells, index n-1 for /state/grid/<n>. An empty label is an empty cell. */
 	grid: GridCell[]
+	/** Live loop pad state codes, index n-1 for /state/liveloop/<n>/state (see LIVE_LOOP_STATE). */
+	liveLoops: number[]
 }
 
 export type GridCell = { label: string; colour: number; on: boolean }
 
 /** AllStage never sends more cells than this (OscStateFeed::kMaxGridCells). */
 export const MAX_GRID_CELLS = 128
+
+/** AllStage sends this many live loop pads (OscStateFeed::kMaxLiveLoops). */
+export const LIVE_LOOP_PADS = 8
+
+/** OscStateFeed::liveLoopCode. */
+export const LIVE_LOOP_STATE = { empty: 0, armed: 1, recording: 2, playing: 3, overdub: 4, stopped: 5 } as const
+
+/** The state code for 1-based pad n (0 = empty). */
+export function liveLoopState(state: AllStageState, n: number): number {
+	return state.liveLoops[n - 1] ?? 0
+}
 
 const emptyCell = (): GridCell => ({ label: '', colour: 0, on: false })
 
@@ -40,6 +53,7 @@ export const initialState = (): AllStageState => ({
 	hazardsArmed: false,
 	gridCount: 0,
 	grid: [],
+	liveLoops: new Array(LIVE_LOOP_PADS).fill(0),
 })
 
 /** m:ss (h:mm:ss from one hour). */
@@ -79,8 +93,19 @@ export function applyStateMessage(state: AllStageState, msg: OscMessage): boolea
 			if (Number.isNaN(num)) return false
 			return set(state, 'gridCount', Math.min(MAX_GRID_CELLS, Math.max(0, Math.round(num))))
 		default:
-			return applyGridMessage(state, msg.address, v, num)
+			return applyLiveLoopMessage(state, msg.address, num) || applyGridMessage(state, msg.address, v, num)
 	}
+}
+
+function applyLiveLoopMessage(state: AllStageState, address: string, num: number): boolean {
+	const m = /^\/state\/liveloop\/(\d+)\/state$/.exec(address)
+	if (!m || Number.isNaN(num)) return false
+	const n = Number.parseInt(m[1], 10)
+	if (n < 1 || n > LIVE_LOOP_PADS) return false
+	const code = Math.round(num)
+	if (state.liveLoops[n - 1] === code) return false
+	state.liveLoops[n - 1] = code
+	return true
 }
 
 function applyGridMessage(state: AllStageState, address: string, v: unknown, num: number): boolean {

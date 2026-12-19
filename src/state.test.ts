@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { applyStateMessage, formatClock, gridCell, initialState } from './state.js'
+import { applyStateMessage, formatClock, gridCell, initialState, LIVE_LOOP_STATE, liveLoopState } from './state.js'
 
 test('state messages update the state and report changes', () => {
 	const s = initialState()
@@ -59,4 +59,17 @@ test('Control Grid rejects bad pads and types', () => {
 	assert.equal(applyStateMessage(s, { address: '/state/grid/2/size', args: [1] }), false)
 	assert.equal(applyStateMessage(s, { address: '/state/grid/count', args: [999] }), true)
 	assert.equal(s.gridCount, 128)
+})
+
+test('live loop pad states', () => {
+	const s = initialState()
+	assert.equal(liveLoopState(s, 1), LIVE_LOOP_STATE.empty)
+	assert.equal(applyStateMessage(s, { address: '/state/liveloop/1/state', args: [2] }), true)
+	assert.equal(applyStateMessage(s, { address: '/state/liveloop/1/state', args: [2] }), false)
+	assert.equal(liveLoopState(s, 1), LIVE_LOOP_STATE.recording)
+	applyStateMessage(s, { address: '/state/liveloop/8/state', args: [3] })
+	assert.equal(liveLoopState(s, 8), LIVE_LOOP_STATE.playing)
+	assert.equal(applyStateMessage(s, { address: '/state/liveloop/9/state', args: [3] }), false)
+	assert.equal(applyStateMessage(s, { address: '/state/liveloop/0/state', args: [3] }), false)
+	assert.equal(applyStateMessage(s, { address: '/state/liveloop/count', args: [8] }), false)
 })

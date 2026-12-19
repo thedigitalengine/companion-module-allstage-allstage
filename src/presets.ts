@@ -85,7 +85,7 @@ export function UpdatePresets(self: ModuleInstance): void {
 				name: `Live loop ${kind} ${n === 0 ? '(selected)' : n}`,
 				style: { text: n === 0 ? label : `${label}\\n${n}`, size: 'auto', color: 0xffffff, bgcolor: kind === 'record' ? 0x800000 : 0x804000 },
 				steps: [{ down: [{ actionId: `liveloop_${kind}`, options: { pad: n } }], up: [] }],
-				feedbacks: [],
+				feedbacks: n === 0 ? [] : [{ feedbackId: 'liveloop_look', options: { pad: n } }],
 			} as never
 		}
 	}

@@ -16,6 +16,8 @@ Enable these in AllStage Settings > Protocols > OSC > Remote Commands: `/hazards
 ## Live loops
 `/liveloop/record [pad]` and `/liveloop/overdub [pad]` (Remote Commands: Live loop Record / Overdub). Pad 0 or no pad = the selected live loop; 1-8 = that live loop pad.
 
+Feedbacks (need State Feedback on): **Live loop pad state colour** (amber armed, red recording, green playing, orange overdub) and **Live loop pad is in a state**. The numbered live loop presets light up by themselves.
+
 ## State Feedback
 In AllStage Settings > Protocols > OSC > State Feedback, switch Send State on, set State Host to the computer running Companion and State Port to the module's "State feedback port" (default 9100).
 
