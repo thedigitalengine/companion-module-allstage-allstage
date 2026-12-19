@@ -61,3 +61,12 @@ test('words and names match the Stream Deck plug-in', () => {
 	assert.equal(v.surface_segue_state, 'On')
 	assert.equal(v.surface_rig_2_label, '')
 })
+
+test('count-in beats feed the _beats variable and clear at 0', () => {
+	const s = fed()
+	assert.equal(applySurfaceMessage(s, '/state/surface/song:liveloop:a/beats', 3), true)
+	assert.equal(surfaceVariables(s).surface_loop_1_beats, '3')
+	assert.equal(applySurfaceMessage(s, '/state/surface/song:liveloop:a/beats', 3), false)
+	assert.equal(applySurfaceMessage(s, '/state/surface/song:liveloop:a/beats', 0), true)
+	assert.equal(surfaceVariables(s).surface_loop_1_beats, '')
+})

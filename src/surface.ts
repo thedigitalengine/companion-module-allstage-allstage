@@ -1,11 +1,11 @@
 /**
  * LiveSurface items (loops, new loop, segue, gapless, rig) from AllStage's OscStateFeed
- * (/state/surface/<id>/state|label), fired with /allstage/surface/fire <id> [action].
+ * (/state/surface/<id>/state|label|beats), fired with /allstage/surface/fire <id> [action].
  * Mirrors the Stream Deck plug-in's surface.js so both surfaces behave the same.
  */
 
 export type SurfaceTarget = 'loop' | 'newloop' | 'segue' | 'gapless' | 'rig'
-export type SurfaceItem = { state: number; label: string }
+export type SurfaceItem = { state: number; label: string; beats?: number }
 export type SurfaceState = { items: Record<string, SurfaceItem>; order: string[] }
 
 export const SURFACE_TARGETS: SurfaceTarget[] = ['loop', 'newloop', 'segue', 'gapless', 'rig']
@@ -62,9 +62,19 @@ export function surfaceItem(s: SurfaceState, target: SurfaceTarget, slot: number
 
 /** Apply one feed message; true when something changed. */
 export function applySurfaceMessage(s: SurfaceState, address: string, v: unknown): boolean {
-	const m = /^\/state\/surface\/(.+)\/(state|label)$/.exec(address)
+	const m = /^\/state\/surface\/(.+)\/(state|label|beats)$/.exec(address)
 	if (!m) return false
 	const id = m[1]
+	if (m[2] === 'beats') {
+		// COUNT-IN: beats until a quantised FIRE lands (0 = none)
+		const n = Math.max(0, Math.round(Number(v)))
+		if (Number.isNaN(n)) return false
+		const fresh = !(id in s.items)
+		const it = ensure(s, id)
+		if ((it.beats ?? 0) === n) return fresh
+		it.beats = n
+		return true
+	}
 	if (m[2] === 'state') {
 		const code = Math.round(Number(v))
 		if (Number.isNaN(code)) return false
@@ -139,7 +149,7 @@ export function surfaceFireMessage(
 	return { address: '/allstage/surface/fire', args: [id, code] }
 }
 
-/** Variable values: surface_<target>[_<slot>]_label / _state. */
+/** Variable values: surface_<target>[_<slot>]_label / _state / _beats. */
 export function surfaceVariables(s: SurfaceState): Record<string, string> {
 	const out: Record<string, string> = {}
 	for (const t of SURFACE_TARGETS) {
@@ -149,6 +159,7 @@ export function surfaceVariables(s: SurfaceState): Record<string, string> {
 			const it = surfaceItem(s, t, n || 1)
 			out[`${key}_label`] = it ? surfaceName(t, n || 1, it) : ''
 			out[`${key}_state`] = surfaceWord(t, it)
+			out[`${key}_beats`] = it?.beats ? String(it.beats) : ''
 		}
 	}
 	return out
@@ -158,7 +169,7 @@ export function surfaceVariableDefs(): Record<string, { name: string }> {
 	const names: Record<SurfaceTarget, string> = { loop: 'Live loop', newloop: 'New loop', segue: 'Segue', gapless: 'Gapless', rig: 'Rig' }
 	const out: Record<string, { name: string }> = {}
 	for (const key of Object.keys(surfaceVariables(initialSurface()))) {
-		const m = /^surface_([a-z]+)(?:_(\d+))?_(label|state)$/.exec(key)!
+		const m = /^surface_([a-z]+)(?:_(\d+))?_(label|state|beats)$/.exec(key)!
 		const base = `${names[m[1] as SurfaceTarget]}${m[2] ? ` ${m[2]}` : ''}`
 		out[key] = { name: `${base} ${m[3]}` }
 	}
