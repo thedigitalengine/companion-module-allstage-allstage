@@ -20,6 +20,8 @@ test('state messages update the state and report changes', () => {
 		hazardsArmed: true,
 		gridCount: 0,
 		grid: [],
+		liveLoops: [0, 0, 0, 0, 0, 0, 0, 0],
+		surface: { items: {}, order: [] },
 	})
 })
 

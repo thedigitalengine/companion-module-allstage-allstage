@@ -1,5 +1,6 @@
 import type ModuleInstance from './main.js'
 import { liveLoopMessage, MAX_LIVE_LOOPS } from './liveloop.js'
+import { MAX_SURFACE_SLOTS, surfaceFireMessage, type SurfaceActionName, type SurfaceTarget } from './surface.js'
 
 export type ActionsSchema = {
 	play: { options: Record<string, never> }
@@ -24,6 +25,7 @@ export type ActionsSchema = {
 	grid_pad_release: { options: { pad: number } }
 	liveloop_record: { options: { pad: number } }
 	liveloop_overdub: { options: { pad: number } }
+	surface_fire: { options: { target: string; slot: number; action: string } }
 }
 
 const simple: Array<[keyof ActionsSchema, string, string]> = [
@@ -34,6 +36,22 @@ const simple: Array<[keyof ActionsSchema, string, string]> = [
 	['rewind', 'Rewind', '/rewind'],
 	['previous', 'Previous item', '/previous'],
 	['next', 'Next item', '/next'],
+]
+
+export const SURFACE_TARGET_CHOICES = [
+	{ id: 'loop', label: 'Live loop' },
+	{ id: 'newloop', label: 'New loop' },
+	{ id: 'segue', label: 'Segue' },
+	{ id: 'gapless', label: 'Gapless' },
+	{ id: 'rig', label: 'Rig' },
+]
+
+const SURFACE_ACTION_CHOICES = [
+	{ id: 'press', label: 'Press (default for the item)' },
+	{ id: 'record', label: 'Record' },
+	{ id: 'overdub', label: 'Overdub' },
+	{ id: 'play', label: 'Play' },
+	{ id: 'stop', label: 'Stop' },
 ]
 
 export function UpdateActions(self: ModuleInstance): void {
@@ -149,6 +167,18 @@ export function UpdateActions(self: ModuleInstance): void {
 				self.sendOsc(m.address, m.args)
 			},
 		}
+	}
+	defs.surface_fire = {
+		name: 'LiveSurface: fire a loop, new loop, segue, gapless or rig',
+		options: [
+			{ id: 'target', type: 'dropdown', label: 'Item', default: 'loop', choices: SURFACE_TARGET_CHOICES },
+			{ id: 'slot', type: 'number', label: 'Slot (loops and rigs, in AllStage order)', default: 1, min: 1, max: MAX_SURFACE_SLOTS },
+			{ id: 'action', type: 'dropdown', label: 'Action', default: 'press', choices: SURFACE_ACTION_CHOICES },
+		],
+		callback: (ev: { options: { target: string; slot: number; action: string } }) => {
+			const m = surfaceFireMessage(self.state.surface, ev.options.target as SurfaceTarget, Number(ev.options.slot), ev.options.action as SurfaceActionName)
+			if (m) self.sendOsc(m.address, m.args)
+		},
 	}
 	self.setActionDefinitions(defs as never)
 }

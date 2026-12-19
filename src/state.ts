@@ -1,4 +1,5 @@
 import type { OscMessage } from './osc.js'
+import { applySurfaceMessage, initialSurface, type SurfaceState } from './surface.js'
 
 /** What AllStage's optional OSC state feed tells us (see AllStage-Core OscStateFeed). */
 export type AllStageState = {
@@ -14,6 +15,8 @@ export type AllStageState = {
 	grid: GridCell[]
 	/** Live loop pad state codes, index n-1 for /state/liveloop/<n>/state (see LIVE_LOOP_STATE). */
 	liveLoops: number[]
+	/** LiveSurface items from /state/surface/<id>/state|label (see surface.ts). */
+	surface: SurfaceState
 }
 
 export type GridCell = { label: string; colour: number; on: boolean }
@@ -54,6 +57,7 @@ export const initialState = (): AllStageState => ({
 	gridCount: 0,
 	grid: [],
 	liveLoops: new Array(LIVE_LOOP_PADS).fill(0),
+	surface: initialSurface(),
 })
 
 /** m:ss (h:mm:ss from one hour). */
@@ -93,7 +97,11 @@ export function applyStateMessage(state: AllStageState, msg: OscMessage): boolea
 			if (Number.isNaN(num)) return false
 			return set(state, 'gridCount', Math.min(MAX_GRID_CELLS, Math.max(0, Math.round(num))))
 		default:
-			return applyLiveLoopMessage(state, msg.address, num) || applyGridMessage(state, msg.address, v, num)
+			return (
+				applySurfaceMessage(state.surface, msg.address, v) ||
+				applyLiveLoopMessage(state, msg.address, num) ||
+				applyGridMessage(state, msg.address, v, num)
+			)
 	}
 }
 

@@ -1,5 +1,6 @@
 import type ModuleInstance from './main.js'
 import { MAX_GRID_CELLS } from './state.js'
+import { surfaceVariableDefs } from './surface.js'
 
 function gridLabelDefs(): Record<string, { name: string }> {
 	const out: Record<string, { name: string }> = {}
@@ -18,6 +19,7 @@ export type VariablesSchema = {
 	hazards_armed: string
 	grid_count: number
 	[key: `grid_${number}_label`]: string
+	[key: `surface_${string}`]: string
 }
 
 export function UpdateVariableDefinitions(self: ModuleInstance): void {
@@ -32,5 +34,6 @@ export function UpdateVariableDefinitions(self: ModuleInstance): void {
 		hazards_armed: { name: 'Hazards (ARMED / SAFE)' },
 		grid_count: { name: 'Control Grid pad count' },
 		...gridLabelDefs(),
+		...surfaceVariableDefs(),
 	} as never)
 }

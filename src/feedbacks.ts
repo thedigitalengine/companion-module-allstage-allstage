@@ -1,4 +1,6 @@
 import type ModuleInstance from './main.js'
+import { SURFACE_TARGET_CHOICES } from './actions.js'
+import { MAX_SURFACE_SLOTS, SURFACE_LOOK, SURFACE_STATE, surfaceItem, surfaceName, surfaceWord, type SurfaceTarget } from './surface.js'
 import { gridCell, LIVE_LOOP_PADS, LIVE_LOOP_STATE, liveLoopState, MAX_GRID_CELLS } from './state.js'
 
 const padOption = { id: 'pad', type: 'number', label: 'Pad (1-based, row by row)', default: 1, min: 1, max: MAX_GRID_CELLS }
@@ -13,6 +15,11 @@ const LIVE_LOOP_LOOK: Record<number, { bgcolor: number; color: number }> = {
 	[LIVE_LOOP_STATE.stopped]: { bgcolor: 0x404040, color: 0xffffff },
 }
 
+const surfaceOptions = [
+	{ id: 'target', type: 'dropdown', label: 'Item', default: 'loop', choices: SURFACE_TARGET_CHOICES },
+	{ id: 'slot', type: 'number', label: 'Slot (loops and rigs)', default: 1, min: 1, max: MAX_SURFACE_SLOTS },
+]
+
 export type FeedbacksSchema = {
 	playing: { type: 'boolean'; options: Record<string, never> }
 	hazards_armed: { type: 'boolean'; options: Record<string, never> }
@@ -20,6 +27,8 @@ export type FeedbacksSchema = {
 	grid_on: { type: 'boolean'; options: { pad: number } }
 	liveloop_look: { type: 'advanced'; options: { pad: number } }
 	liveloop_is: { type: 'boolean'; options: { pad: number; state: number } }
+	surface_look: { type: 'advanced'; options: { target: string; slot: number } }
+	surface_is: { type: 'boolean'; options: { target: string; slot: number; state: number } }
 }
 
 export function UpdateFeedbacks(self: ModuleInstance): void {
@@ -87,6 +96,37 @@ export function UpdateFeedbacks(self: ModuleInstance): void {
 			defaultStyle: { bgcolor: 0xe00000, color: 0xffffff },
 			callback: (fb: { options: { pad: number; state: number } }) =>
 				liveLoopState(self.state, Math.round(Number(fb.options.pad))) === Number(fb.options.state),
+		},
+		surface_look: {
+			type: 'advanced',
+			name: 'LiveSurface item look (name, state and colour)',
+			description: 'Loops, new loop, segue, gapless or rig as AllStage reports them; an empty slot keeps the button style.',
+			options: surfaceOptions,
+			callback: (fb: { options: { target: string; slot: number } }) => {
+				const t = fb.options.target as SurfaceTarget
+				const n = Math.round(Number(fb.options.slot))
+				const it = surfaceItem(self.state.surface, t, n)
+				if (!it) return {}
+				const word = surfaceWord(t, it)
+				return { ...(SURFACE_LOOK[it.state] ?? {}), text: word ? `${surfaceName(t, n, it)}\n${word}` : surfaceName(t, n, it) }
+			},
+		},
+		surface_is: {
+			type: 'boolean',
+			name: 'LiveSurface item is in a state',
+			options: [
+				...surfaceOptions,
+				{
+					id: 'state',
+					type: 'dropdown',
+					label: 'State',
+					default: SURFACE_STATE.playing,
+					choices: Object.entries(SURFACE_STATE).map(([label, id]) => ({ id, label })),
+				},
+			],
+			defaultStyle: { bgcolor: 0x00a000, color: 0xffffff },
+			callback: (fb: { options: { target: string; slot: number; state: number } }) =>
+				surfaceItem(self.state.surface, fb.options.target as SurfaceTarget, Math.round(Number(fb.options.slot)))?.state === Number(fb.options.state),
 		},
 	} as never)
 }

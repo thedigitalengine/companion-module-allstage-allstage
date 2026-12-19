@@ -6,6 +6,7 @@ import { UpgradeScripts } from './upgrades.js'
 import { UpdateActions, type ActionsSchema } from './actions.js'
 import { UpdateFeedbacks, type FeedbacksSchema } from './feedbacks.js'
 import { UpdatePresets } from './presets.js'
+import { surfaceVariables } from './surface.js'
 import { decodeOsc, encodeOsc, type OscArg } from './osc.js'
 import { applyStateMessage, formatClock, gridCell, initialState, MAX_GRID_CELLS, type AllStageState } from './state.js'
 
@@ -96,8 +97,9 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 			hazards_armed: s.hazardsArmed ? 'ARMED' : 'SAFE',
 			grid_count: s.gridCount,
 			...gridLabels(s),
+			...surfaceVariables(s.surface),
 		} as never)
-		this.checkFeedbacks('playing', 'hazards_armed', 'grid_pad', 'grid_on')
+		this.checkFeedbacks('playing', 'hazards_armed', 'grid_pad', 'grid_on', 'surface_look', 'surface_is')
 	}
 
 	sendOsc(address: string, args: OscArg[] = []): void {
