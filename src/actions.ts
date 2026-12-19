@@ -1,4 +1,5 @@
 import type ModuleInstance from './main.js'
+import { liveLoopMessage, MAX_LIVE_LOOPS } from './liveloop.js'
 
 export type ActionsSchema = {
 	play: { options: Record<string, never> }
@@ -21,6 +22,8 @@ export type ActionsSchema = {
 	playlist_select_name: { options: { title: string } }
 	grid_pad: { options: { pad: number } }
 	grid_pad_release: { options: { pad: number } }
+	liveloop_record: { options: { pad: number } }
+	liveloop_overdub: { options: { pad: number } }
 }
 
 const simple: Array<[keyof ActionsSchema, string, string]> = [
@@ -135,6 +138,17 @@ export function UpdateActions(self: ModuleInstance): void {
 		options: [{ id: 'pad', type: 'number', label: 'Pad', default: 1, min: 1, max: 128 }],
 		callback: async (e: { options: { pad: number } }) =>
 			self.sendOsc(`/allstage/grid/${Math.max(1, Math.round(Number(e.options.pad)))}`, [0]),
+	}
+	for (const kind of ['record', 'overdub'] as const) {
+		defs[`liveloop_${kind}`] = {
+			name: kind === 'record' ? 'Live loop: Record' : 'Live loop: Overdub',
+			description: 'Pad 0 = the selected live loop; 1-8 = that live loop pad.',
+			options: [{ id: 'pad', type: 'number', label: 'Live loop pad (0 = selected)', default: 0, min: 0, max: MAX_LIVE_LOOPS }],
+			callback: async (e: { options: { pad: number } }) => {
+				const m = liveLoopMessage(kind, e.options.pad)
+				self.sendOsc(m.address, m.args)
+			},
+		}
 	}
 	self.setActionDefinitions(defs as never)
 }

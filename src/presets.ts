@@ -74,6 +74,22 @@ export function UpdatePresets(self: ModuleInstance): void {
 		} as never
 	}
 
+	const liveIds: string[] = []
+	for (let n = 0; n <= 8; n++) {
+		for (const kind of ['record', 'overdub'] as const) {
+			const id = `liveloop_${kind}_${n}`
+			liveIds.push(id)
+			const label = kind === 'record' ? 'REC' : 'DUB'
+			presets[id] = {
+				type: 'simple',
+				name: `Live loop ${kind} ${n === 0 ? '(selected)' : n}`,
+				style: { text: n === 0 ? label : `${label}\\n${n}`, size: 'auto', color: 0xffffff, bgcolor: kind === 'record' ? 0x800000 : 0x804000 },
+				steps: [{ down: [{ actionId: `liveloop_${kind}`, options: { pad: n } }], up: [] }],
+				feedbacks: [],
+			} as never
+		}
+	}
+
 	const structure: CompanionPresetSection[] = [
 		{
 			id: 'transport',
@@ -117,6 +133,11 @@ export function UpdatePresets(self: ModuleInstance): void {
 			id: 'grid',
 			name: 'Control Grid (needs State Feedback for labels and colours)',
 			definitions: [{ id: 'grid_pads', name: 'Pads 1-32', type: 'simple', presets: gridIds }],
+		},
+		{
+			id: 'liveloops',
+			name: 'Live loops',
+			definitions: [{ id: 'liveloop_pads', name: 'Record / Overdub', type: 'simple', presets: liveIds }],
 		},
 	]
 	self.setPresetDefinitions(structure, presets)

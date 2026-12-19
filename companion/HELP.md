@@ -13,6 +13,9 @@ Controls AllStage live-performance software from Companion (Stream Deck and othe
 ## Remote Commands
 Enable these in AllStage Settings > Protocols > OSC > Remote Commands: `/hazards/kill`, `/lighting/blackout <0|1>`, `/lighting/grandmaster <0-1>`, `/lighting/look <name|n>`, `/master/volume <dB>`, `/playlist/select <n|name>`.
 
+## Live loops
+`/liveloop/record [pad]` and `/liveloop/overdub [pad]` (Remote Commands: Live loop Record / Overdub). Pad 0 or no pad = the selected live loop; 1-8 = that live loop pad.
+
 ## State Feedback
 In AllStage Settings > Protocols > OSC > State Feedback, switch Send State on, set State Host to the computer running Companion and State Port to the module's "State feedback port" (default 9100).
 
